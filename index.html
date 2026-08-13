@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Painel de Matrículas — UNIFAHE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #0b2545;
+    --navy-2: #123568;
+    --orange: #e8611e;
+    --white: #ffffff;
+    --font-scale: 1;
+  }
+  [data-theme="light"] {
+    --bg: var(--white);
+    --bg-card: #f4f6fa;
+    --bg-sidebar: #ffffff;
+    --text: var(--navy);
+    --text-muted: #4a5b7a;
+    --accent: var(--orange);
+    --border: #dfe4ee;
+  }
+  [data-theme="dark"] {
+    --bg: var(--navy);
+    --bg-card: var(--navy-2);
+    --bg-sidebar: #081b34;
+    --text: #ffffff;
+    --text-muted: #b7c3da;
+    --accent: var(--orange);
+    --border: #24406e;
+  }
+  [data-contrast="alto"][data-theme="light"] {
+    --bg: #ffffff; --bg-card: #ffffff; --text: #000000; --text-muted:#000000; --border:#000000; --accent:#b34500;
+  }
+  [data-contrast="alto"][data-theme="dark"] {
+    --bg: #000000; --bg-card: #000000; --text: #ffffff; --text-muted:#ffffff; --border:#ffffff; --accent:#ff8a3d;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: calc(16px * var(--font-scale)); }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    transition: background .2s, color .2s;
+  }
+  header.topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 28px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .topo-esq { display:flex; align-items:center; gap:16px; }
+  .topo-esq img { height: 42px; }
+  .topo-esq .titulos h1 { margin:0; font-size:1.35rem; }
+  .topo-esq .titulos p { margin:2px 0 0; font-size:.8rem; color:var(--text-muted); }
+  .topo-dir { display:flex; align-items:center; gap:10px; }
+  .icone-btn {
+    width:38px; height:38px; border-radius:50%;
+    border:1px solid var(--border); background:transparent; color:var(--text);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:1rem;
+  }
+  .icone-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .admin { display:flex; align-items:center; gap:8px; }
+  .admin .avatar { width:36px; height:36px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; }
+  .admin .txt { font-size:.8rem; line-height:1.2; }
+  .admin .txt b { display:block; }
+
+  .painel-acessibilidade {
+    display:none; position:absolute; right:28px; top:70px; background:var(--bg-card);
+    border:1px solid var(--border); border-radius:10px; padding:12px 16px; z-index:20; min-width:220px;
+  }
+  .painel-acessibilidade.aberto { display:block; }
+  .painel-acessibilidade h4 { margin:0 0 8px; font-size:.85rem; }
+  .painel-acessibilidade .linha { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; font-size:.85rem;}
+  .painel-acessibilidade button { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:4px 10px; cursor:pointer; }
+
+  .layout { display:flex; min-height:calc(100vh - 74px); }
+  nav.lateral {
+    width:210px; background:var(--bg-sidebar); border-right:1px solid var(--border);
+    padding:20px 0; flex-shrink:0;
+  }
+  nav.lateral a {
+    display:flex; align-items:center; gap:10px; padding:11px 22px; color:var(--text-muted);
+    text-decoration:none; font-size:.9rem; border-left:3px solid transparent;
+  }
+  nav.lateral a.ativo, nav.lateral a:hover { color: var(--accent); border-left-color: var(--accent); background: rgba(232,97,30,.08); }
+
+  main { flex:1; padding:24px 28px; }
+  section { margin-bottom: 34px; }
+  section h2 { font-size:1.05rem; margin: 0 0 14px; }
+
+  .filtros { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+  .filtros select {
+    background:var(--bg-card); color:var(--text); border:1px solid var(--border);
+    border-radius:8px; padding:8px 12px; font-size:.85rem;
+  }
+
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
+  .card {
+    background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px 18px;
+  }
+  .card .rotulo { font-size:.78rem; color:var(--text-muted); display:flex; align-items:center; gap:6px; }
+  .card .valor { font-size:1.7rem; font-weight:700; margin-top:6px; }
+  .card .valor.laranja { color: var(--accent); }
+
+  .barra-progresso-wrap { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-top:18px; }
+  .barra-progresso-topo { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:.9rem; }
+  .barra-fundo { background: var(--bg); border-radius:8px; height:14px; overflow:hidden; border:1px solid var(--border);}
+  .barra-fill { background: var(--accent); height:100%; width:0%; transition: width .4s; }
+  .meta-config { margin-top:10px; font-size:.8rem; color:var(--text-muted); display:flex; gap:8px; align-items:center; }
+  .meta-config input { width:80px; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:4px 8px; }
+  .meta-config button { background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:4px 10px; cursor:pointer; }
+
+  .grade-graficos { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+  @media (max-width: 860px) { .grade-graficos { grid-template-columns: 1fr; } nav.lateral { display:none; } }
+  .painel-grafico { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:16px 18px; }
+  .painel-grafico h3 { margin:0 0 12px; font-size:.9rem; }
+  .painel-grafico canvas { max-height:260px; }
+
+  footer {
+    text-align:center; padding:20px; font-size:.78rem; color:var(--text-muted);
+    border-top:1px solid var(--border);
+  }
+  footer b { color: var(--text); }
+
+  .atualizado { font-size:.72rem; color:var(--text-muted); text-align:right; margin-top:6px; }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-esq">
+    <img src="logo_unifahe.png" alt="Logo UNIFAHE" />
+    <div class="titulos">
+      <h1>Painel de Matrículas</h1>
+      <p>Acompanhamento em tempo real das matrículas da UNIFAHE</p>
+    </div>
+  </div>
+  <div class="topo-dir">
+    <button class="icone-btn" id="btnAtualizar" title="Atualizar agora">⟳</button>
+    <button class="icone-btn" id="btnTema" title="Alternar tema">🌙</button>
+    <button class="icone-btn" id="btnAcessibilidade" title="Acessibilidade">♿</button>
+    <div class="admin">
+      <div class="avatar">A</div>
+      <div class="txt"><b>Administrador</b>UNIFAHE</div>
+    </div>
+  </div>
+  <div class="painel-acessibilidade" id="painelAcess">
+    <h4>Acessibilidade</h4>
+    <div class="linha">Tamanho da fonte
+      <span>
+        <button id="fontMenos">A-</button>
+        <button id="fontMais">A+</button>
+      </span>
+    </div>
+    <div class="linha">Alto contraste
+      <button id="btnContraste">Ativar</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="lateral">
+    <a href="#dashboard" class="ativo">📊 Dashboard</a>
+    <a href="#lotes">📦 Lotes</a>
+    <a href="#pendencias">⚠️ Pendências</a>
+    <a href="#cursos">🎓 Cursos</a>
+  </nav>
+
+  <main>
+    <section id="dashboard">
+      <h2>📊 Visão geral</h2>
+      <div class="filtros">
+        <select id="seletorLote"></select>
+        <select id="seletorPeriodo">
+          <option value="7">Últimos 7 dias</option>
+          <option value="30">Últimos 30 dias</option>
+          <option value="9999">Todo o período</option>
+        </select>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <div class="rotulo">🎓 Total no lote</div>
+          <div class="valor" id="cardTotal">—</div>
+        </div>
+        <div class="card">
+          <div class="rotulo">✅ Matriculados</div>
+          <div class="valor laranja" id="cardMatriculados">—</div>
+        </div>
+        <div class="card">
+          <div class="rotulo">⏳ Faltam matricular</div>
+          <div class="valor" id="cardFaltam">—</div>
+        </div>
+        <div class="card">
+          <div class="rotulo">📈 Matriculados hoje</div>
+          <div class="valor laranja" id="cardHoje">—</div>
+        </div>
+        <div class="card">
+          <div class="rotulo">⚠️ Pendências hoje</div>
+          <div class="valor" id="cardPendencias">—</div>
+        </div>
+        <div class="card">
+          <div class="rotulo">🏆 Curso líder</div>
+          <div class="valor" id="cardCursoLider" style="font-size:1.1rem;">—</div>
+        </div>
+      </div>
+
+      <div class="barra-progresso-wrap">
+        <div class="barra-progresso-topo">
+          <span>🎯 Progresso da meta — <b id="loteNomeMeta">Lote atual</b></span>
+          <span id="metaPercentual">0%</span>
+        </div>
+        <div class="barra-fundo"><div class="barra-fill" id="barraFill"></div></div>
+        <div class="meta-config">
+          Meta do lote:
+          <input type="number" id="inputMeta" placeholder="ex: 500" />
+          <button id="btnSalvarMeta">Salvar</button>
+        </div>
+      </div>
+      <div class="atualizado" id="atualizadoEm">—</div>
+    </section>
+
+    <section id="cursos">
+      <div class="grade-graficos">
+        <div class="painel-grafico">
+          <h3>🎓 Cursos solicitados (%)</h3>
+          <canvas id="graficoCursos"></canvas>
+        </div>
+        <div class="painel-grafico">
+          <h3>📅 Matrículas por dia</h3>
+          <canvas id="graficoSemanal"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section id="lotes">
+      <h2>📦 Lotes disponíveis</h2>
+      <p style="color:var(--text-muted); font-size:.85rem;">Use o seletor lá em cima em "Dashboard" para ver os dados de qualquer lote, atual ou anterior.</p>
+    </section>
+
+    <section id="pendencias">
+      <h2>⚠️ Pendências</h2>
+      <p style="color:var(--text-muted); font-size:.85rem;">Quantidade de alunos incluídos na aba de pendências hoje: <b id="pendenciasDetalhe">—</b></p>
+    </section>
+  </main>
+</div>
+
+<footer>
+  Painel desenvolvido por <b>Raquel Cristina (Ray)</b> — UNIFAHE<br />
+  © 2026 UNIFAHE. Todos os direitos reservados.
+</footer>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbwwaFrl1csQBxB9oPG_G2aEkrA6KchSAF8xnqPjLOLefPQdamzC_w3jzUxXXLPHj2ru/exec";
+const INTERVALO_MS = 15000;
+
+let graficoCursos, graficoSemanal;
+let ultimoLoteSelecionado = null;
+
+function aplicarTema(tema) {
+  document.documentElement.setAttribute('data-theme', tema);
+  document.getElementById('btnTema').textContent = tema === 'dark' ? '🌙' : '☀️';
+  localStorage.setItem('painel-tema', tema);
+}
+function alternarTema() {
+  const atual = document.documentElement.getAttribute('data-theme');
+  aplicarTema(atual === 'dark' ? 'light' : 'dark');
+}
+(function iniciarTema(){
+  const salvo = localStorage.getItem('painel-tema') || 'dark';
+  aplicarTema(salvo);
+})();
+document.getElementById('btnTema').addEventListener('click', alternarTema);
+
+document.getElementById('btnAcessibilidade').addEventListener('click', () => {
+  document.getElementById('painelAcess').classList.toggle('aberto');
+});
+
+let fontScale = parseFloat(localStorage.getItem('painel-font') || '1');
+function aplicarFonte() {
+  document.documentElement.style.setProperty('--font-scale', fontScale);
+  localStorage.setItem('painel-font', fontScale);
+}
+aplicarFonte();
+document.getElementById('fontMais').addEventListener('click', () => { fontScale = Math.min(1.4, fontScale + 0.1); aplicarFonte(); });
+document.getElementById('fontMenos').addEventListener('click', () => { fontScale = Math.max(0.8, fontScale - 0.1); aplicarFonte(); });
+
+let contrasteAtivo = localStorage.getItem('painel-contraste') === 'sim';
+function aplicarContraste() {
+  document.documentElement.setAttribute('data-contrast', contrasteAtivo ? 'alto' : 'normal');
+  document.getElementById('btnContraste').textContent = contrasteAtivo ? 'Desativar' : 'Ativar';
+  localStorage.setItem('painel-contraste', contrasteAtivo ? 'sim' : 'nao');
+}
+aplicarContraste();
+document.getElementById('btnContraste').addEventListener('click', () => { contrasteAtivo = !contrasteAtivo; aplicarContraste(); });
+
+async function buscarDados(loteParam) {
+  let url = API_URL;
+  if (loteParam) url += '?lote=' + encodeURIComponent(loteParam);
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error('Falha ao buscar dados');
+  return resp.json();
+}
+
+function popularSeletorLote(lotesDisponiveis, atual, selecionado) {
+  const sel = document.getElementById('seletorLote');
+  const valorAtualSel = sel.value;
+  sel.innerHTML = '';
+  lotesDisponiveis.forEach(num => {
+    const opt = document.createElement('option');
+    opt.value = num;
+    opt.textContent = 'Lote ' + num + (num === atual ? ' (atual)' : '');
+    sel.appendChild(opt);
+  });
+  sel.value = selecionado;
+}
+
+function diasParaTras(qtd) {
+  const arr = [];
+  const hoje = new Date();
+  for (let i = qtd - 1; i >= 0; i--) {
+    const d = new Date(hoje);
+    d.setDate(d.getDate() - i);
+    arr.push(d.toISOString().slice(0,10));
+  }
+  return arr;
+}
+
+function renderizar(dados) {
+  document.getElementById('cardTotal').textContent = dados.totalAlunos;
+  document.getElementById('cardMatriculados').textContent = dados.matriculados;
+  document.getElementById('cardFaltam').textContent = dados.faltamMatricular;
+  document.getElementById('cardHoje').textContent = dados.matriculadosHoje;
+  document.getElementById('cardPendencias').textContent = dados.pendenciasHoje;
+  document.getElementById('pendenciasDetalhe').textContent = dados.pendenciasHoje;
+
+  const cursoLider = (dados.cursos && dados.cursos.length > 0) ? dados.cursos[0].curso : '—';
+  document.getElementById('cardCursoLider').textContent = cursoLider;
+
+  document.getElementById('loteNomeMeta').textContent = 'Lote ' + dados.loteSelecionadoNumero;
+  const metaKey = 'painel-meta-lote-' + dados.loteSelecionadoNumero;
+  const metaSalva = parseInt(localStorage.getItem(metaKey) || '0', 10);
+  document.getElementById('inputMeta').value = metaSalva || '';
+  const pct = metaSalva > 0 ? Math.min(100, Math.round((dados.matriculados / metaSalva) * 100)) : 0;
+  document.getElementById('barraFill').style.width = pct + '%';
+  document.getElementById('metaPercentual').textContent = metaSalva > 0 ? (pct + '%') : 'sem meta definida';
+
+  popularSeletorLote(dados.lotesDisponiveis, dados.loteAtualNumero, dados.loteSelecionadoNumero);
+
+  const dataAtual = new Date(dados.atualizadoEm);
+  document.getElementById('atualizadoEm').textContent = 'Última atualização: ' + dataAtual.toLocaleString('pt-BR');
+
+  // Gráfico de pizza — cursos
+  const labelsCursos = (dados.cursos || []).map(c => c.curso);
+  const valoresCursos = (dados.cursos || []).map(c => c.quantidade);
+  const coresBase = ['#e8611e', '#0b2545', '#4a7bd4', '#f2a15c', '#8aa4c8', '#c94f0e', '#2e5490'];
+  if (graficoCursos) graficoCursos.destroy();
+  graficoCursos = new Chart(document.getElementById('graficoCursos'), {
+    type: 'pie',
+    data: { labels: labelsCursos, datasets: [{ data: valoresCursos, backgroundColor: coresBase }] },
+    options: { plugins: { legend: { position: 'bottom', labels: { color: getComputedStyle(document.body).getPropertyValue('--text') } } } }
+  });
+
+  // Gráfico semanal — matrículas por dia, filtrado pelo período escolhido
+  const qtdDias = parseInt(document.getElementById('seletorPeriodo').value, 10);
+  const mapaDados = {};
+  (dados.matriculasPorDia || []).forEach(item => { mapaDados[item.data] = item.quantidade; });
+  let diasLabel, valoresDia;
+  if (qtdDias >= 9999) {
+    const chaves = Object.keys(mapaDados).sort();
+    diasLabel = chaves;
+    valoresDia = chaves.map(d => mapaDados[d]);
+  } else {
+    diasLabel = diasParaTras(qtdDias);
+    valoresDia = diasLabel.map(d => mapaDados[d] || 0);
+  }
+  const diasFormatados = diasLabel.map(d => {
+    const [ano, mes, dia] = d.split('-');
+    return dia + '/' + mes;
+  });
+  if (graficoSemanal) graficoSemanal.destroy();
+  graficoSemanal = new Chart(document.getElementById('graficoSemanal'), {
+    type: 'bar',
+    data: { labels: diasFormatados, datasets: [{ label: 'Matrículas', data: valoresDia, backgroundColor: '#e8611e' }] },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: getComputedStyle(document.body).getPropertyValue('--text-muted') }, grid: { display:false } },
+        y: { beginAtZero: true, ticks: { color: getComputedStyle(document.body).getPropertyValue('--text-muted'), precision:0 } }
+      }
+    }
+  });
+}
+
+async function atualizarPainel() {
+  try {
+    const loteSel = document.getElementById('seletorLote').value || ultimoLoteSelecionado;
+    const dados = await buscarDados(loteSel);
+    ultimoLoteSelecionado = dados.loteSelecionadoNumero;
+    renderizar(dados);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+document.getElementById('btnAtualizar').addEventListener('click', atualizarPainel);
+document.getElementById('seletorPeriodo').addEventListener('change', atualizarPainel);
+document.getElementById('seletorLote').addEventListener('change', (e) => {
+  ultimoLoteSelecionado = e.target.value;
+  atualizarPainel();
+});
+document.getElementById('btnSalvarMeta').addEventListener('click', () => {
+  const lote = ultimoLoteSelecionado;
+  const valor = parseInt(document.getElementById('inputMeta').value, 10) || 0;
+  localStorage.setItem('painel-meta-lote-' + lote, valor);
+  atualizarPainel();
+});
+
+atualizarPainel();
+setInterval(atualizarPainel, INTERVALO_MS);
+</script>
+</body>
+</html>
